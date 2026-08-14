@@ -1,0 +1,79 @@
+name: Snapshot semanal do board
+
+# [BÔNUS] Não pedido por nenhuma sprint.
+#
+# O enunciado (Parte 2, item 6) manda exportar um snapshot do Projects ao fim
+# de cada sprint, porque o Projects v2 não guarda histórico de mudança de
+# coluna consultável pela API — a série de snapshots É esse histórico, e é a
+# base de dados prevista para os Labs 04 e 05.
+#
+# Fazer isso na mão significa que basta alguém esquecer uma semana para abrir
+# um buraco permanente na série (não dá para reconstruir o passado depois).
+# Este workflow tira o snapshot sozinho toda segunda-feira e commita o CSV.
+#
+# PRÉ-REQUISITOS (uma vez só):
+#   1. Gere um PAT clássico com os escopos `project` e `public_repo`.
+#   2. Salve em Settings > Secrets and variables > Actions > New repository secret
+#      com o nome PROJECT_TOKEN.
+#      (O GITHUB_TOKEN padrão do Actions NÃO consegue ler um Project v2 de
+#       usuário, por isso o PAT é necessário.)
+#   3. Ajuste PROJECT_LOGIN / PROJECT_NUMBER abaixo se mudarem.
+
+on:
+  schedule:
+    # Segundas às 09:00 UTC (06:00 em Brasília) — início da semana de sprint.
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      sprint:
+        description: "Rótulo da sprint gravado no snapshot"
+        required: false
+        default: "Lab01S01"
+
+env:
+  PROJECT_LOGIN: Gabriel200481
+  PROJECT_NUMBER: "1"
+  PROJECT_OWNER_TYPE: user
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Definir o rótulo da sprint
+        id: sprint
+        run: echo "nome=${{ inputs.sprint || 'Lab01S01' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Exportar os itens do Project
+        env:
+          GITHUB_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: |
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "::error::O secret PROJECT_TOKEN não está configurado. Veja o cabeçalho deste workflow."
+            exit 1
+          fi
+          python src/snapshot_project.py \
+            --login "$PROJECT_LOGIN" \
+            --numero "$PROJECT_NUMBER" \
+            --dono "$PROJECT_OWNER_TYPE" \
+            --sprint "${{ steps.sprint.outputs.nome }}"
+
+      - name: Commitar o snapshot
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshots/
+          if git diff --staged --quiet; then
+            echo "Nenhuma mudança no board desde o último snapshot."
+            exit 0
+          fi
+          git commit -m "chore: snapshot automático do board (${{ steps.sprint.outputs.nome }})"
+          git push
