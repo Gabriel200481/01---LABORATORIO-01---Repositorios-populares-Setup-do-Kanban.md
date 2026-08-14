@@ -1,0 +1,15 @@
+# A COLETA NÃO TEM DEPENDÊNCIAS.
+#
+# O enunciado proíbe bibliotecas de terceiros que consultem a API do GitHub.
+# Por isso todo o acesso à API é feito com a biblioteca padrão do Python
+# (urllib.request + json) em src/lab01/graphql_client.py — nada de PyGithub,
+# gql, requests ou similares no caminho da coleta.
+#
+# O que está abaixo é usado apenas para desenvolvimento/testes e para a
+# análise da Sprint 3. Nenhuma dessas bibliotecas fala com a API do GitHub.
+
+pytest==8.3.4
+
+# Descomente na Lab01S03 (análise e visualização):
+# pandas==2.2.3
+# matplotlib==3.10.0

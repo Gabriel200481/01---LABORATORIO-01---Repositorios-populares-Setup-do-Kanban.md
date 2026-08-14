@@ -1,0 +1,11 @@
+[project]
+name = "lab01-repositorios-populares"
+version = "1.0.0"
+description = "Lab01 — Características de repositórios populares no GitHub + Setup do Kanban"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q --strict-markers"

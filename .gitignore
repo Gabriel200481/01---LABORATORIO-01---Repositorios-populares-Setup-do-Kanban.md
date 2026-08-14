@@ -1,0 +1,20 @@
+# Segredos — NUNCA commitar o token
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Dados brutos (páginas cruas da API): grandes e reprodutíveis via script.
+# Os CSVs processados em data/processed/ SÃO versionados de propósito.
+data/raw/
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
