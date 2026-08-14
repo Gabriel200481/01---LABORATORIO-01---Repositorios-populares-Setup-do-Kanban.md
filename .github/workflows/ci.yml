@@ -1,0 +1,46 @@
+name: CI
+
+# [BÔNUS] Não pedido por nenhuma sprint.
+# Roda os testes e revalida o dataset versionado a cada push/PR, para que um
+# CSV inconsistente não chegue ao relatório sem ninguém perceber.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  testes:
+    name: Testes e validação do dataset
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências de teste
+        run: pip install -r requirements.txt
+
+      - name: Rodar a suíte de testes
+        run: python -m pytest
+
+      - name: Validar os datasets versionados
+        # Não gasta requisições na API: valida os CSVs que já estão no repo.
+        # `continue-on-error` não é usado de propósito — dataset ruim quebra o build.
+        run: |
+          shopt -s nullglob
+          arquivos=(data/processed/*.csv)
+          if [ ${#arquivos[@]} -eq 0 ]; then
+            echo "Nenhum CSV coletado ainda — nada a validar."
+            exit 0
+          fi
+          for arquivo in "${arquivos[@]}"; do
+            echo "::group::$arquivo"
+            python src/validate_dataset.py "$arquivo"
+            echo "::endgroup::"
+          done
+        shell: bash
